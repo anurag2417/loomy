@@ -1,6 +1,5 @@
 package edu.sst.independentmakersmarketplace;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,9 +28,6 @@ class IndependentMakersMarketplaceApplicationTests {
 	@Autowired
 	private MockMvc mockMvc;
 
-	@Autowired
-	private ObjectMapper objectMapper;
-
 	@Test
 	void sellerAndProductApiSupportsCrudSearchAndOwnerLookups() throws Exception {
 		MvcResult createdProfile = mockMvc.perform(post("/api/profiles")
@@ -43,7 +39,7 @@ class IndependentMakersMarketplaceApplicationTests {
 				.andExpect(jsonPath("$.id").isNumber())
 				.andExpect(jsonPath("$.shopName").value("Clay Studio"))
 				.andReturn();
-		long profileId = objectMapper.readTree(createdProfile.getResponse().getContentAsString()).get("id").asLong();
+		long profileId = idFromLocation(createdProfile.getResponse().getHeader("Location"));
 
 		mockMvc.perform(post("/api/profiles")
 						.contentType("application/json")
@@ -70,7 +66,7 @@ class IndependentMakersMarketplaceApplicationTests {
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.sellerProfileId").value(profileId))
 				.andReturn();
-		long productId = objectMapper.readTree(createdProduct.getResponse().getContentAsString()).get("id").asLong();
+		long productId = idFromLocation(createdProduct.getResponse().getHeader("Location"));
 
 		mockMvc.perform(get("/api/listings")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
 		mockMvc.perform(get("/api/listings/{id}", productId))
@@ -135,4 +131,7 @@ class IndependentMakersMarketplaceApplicationTests {
 				.andExpect(status().isNotFound());
 	}
 
+	private long idFromLocation(String location) {
+		return Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+	}
 }
