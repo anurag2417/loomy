@@ -11,6 +11,6 @@ import java.util.Set;
 public record ProductReplaceRequest(
 		@NotBlank @Size(max = 255) String productName,
 		@NotBlank @Size(max = 2000) String description,
-		@NotEmpty Set<@NotBlank String> categoryTags,
+		@NotEmpty Set<@NotBlank @Size(max = 100) String> categoryTags,
 		@NotNull @Positive Long sellerProfileId) {
 }

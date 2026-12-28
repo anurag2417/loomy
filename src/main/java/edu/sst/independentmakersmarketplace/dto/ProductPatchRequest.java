@@ -9,6 +9,6 @@ import java.util.Set;
 public record ProductPatchRequest(
 		@Pattern(regexp = "(?s).*\\S.*") @Size(max = 255) String productName,
 		@Pattern(regexp = "(?s).*\\S.*") @Size(max = 2000) String description,
-		Set<@Pattern(regexp = "(?s).*\\S.*") String> categoryTags,
+		Set<@Pattern(regexp = "(?s).*\\S.*") @Size(max = 100) String> categoryTags,
 		@Positive Long sellerProfileId) {
 }

@@ -31,7 +31,7 @@ public class Product {
 
 	@ElementCollection
 	@CollectionTable(name = "product_tags", joinColumns = @JoinColumn(name = "product_id"))
-	@Column(name = "tag", nullable = false)
+	@Column(name = "tag", nullable = false, length = 100)
 	private Set<String> categoryTags = new LinkedHashSet<>();
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)

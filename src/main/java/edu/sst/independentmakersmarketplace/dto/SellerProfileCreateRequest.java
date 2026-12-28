@@ -11,5 +11,5 @@ public record SellerProfileCreateRequest(
 		@NotBlank @Size(max = 255) String shopName,
 		@NotBlank @Email @Size(max = 320) String contactEmail,
 		@NotBlank @Size(max = 2000) String shopDescription,
-		@NotEmpty Set<@NotBlank String> makerCategories) {
+		@NotEmpty Set<@NotBlank @Size(max = 100) String> makerCategories) {
 }

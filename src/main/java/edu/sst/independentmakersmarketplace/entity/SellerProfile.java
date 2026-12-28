@@ -27,7 +27,7 @@ public class SellerProfile {
 	@Column(name = "shop_name", nullable = false)
 	private String shopName;
 
-	@Column(name = "contact_email", nullable = false)
+	@Column(name = "contact_email", nullable = false, length = 320)
 	private String contactEmail;
 
 	@Column(name = "shop_description", nullable = false, length = 2000)
@@ -35,7 +35,7 @@ public class SellerProfile {
 
 	@ElementCollection
 	@CollectionTable(name = "seller_profile_tags", joinColumns = @JoinColumn(name = "seller_profile_id"))
-	@Column(name = "tag", nullable = false)
+	@Column(name = "tag", nullable = false, length = 100)
 	private Set<String> makerCategories = new LinkedHashSet<>();
 
 	protected SellerProfile() {
