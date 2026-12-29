@@ -1,4 +1,4 @@
-package io.github.anurag2417.loomy;
+package edu.sst.independentmakersmarketplace;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
