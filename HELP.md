@@ -71,7 +71,15 @@ restarts. Set `MARKETPLACE_AUTH_ENABLED=false` only for local API development wi
 Requests to marketplace APIs require `Authorization: Bearer <Firebase ID token>` by default. Firebase Admin
 verifies each token before the request reaches the controller. Health and OpenAPI endpoints remain public.
 
-`PUT` supplies the full editable state. `PATCH` changes only supplied non-null fields: omitted properties and
-explicit JSON `null` are both unchanged. An empty array clears a collection. Creates return `201`, reads and
+Collection routes accept `page` (default `0`, minimum `0`) and `size` (default `10`, range `1`–`100`) and return
+`content`, `page`, `size`, `totalElements`, `totalPages`, `first`, and `last`. Search and owner-filtered results
+use the same page response.
+
+Profile shop names and listing names are 2–100 characters after trimming; descriptions are 5–1000 characters;
+contact emails are valid and at most 254 characters; tag arrays may be empty or contain up to 10 nonblank tags
+of at most 40 characters each. Listing creation and replacement require a positive seller profile ID.
+
+`PUT` supplies the full editable state. `PATCH` changes only supplied fields, rejects explicit JSON `null`, and
+allows an empty object as a no-op. An empty tag array clears that collection. Creates return `201`, reads and
 updates return `200`; invalid input returns `400`, missing records or owners return `404`, and duplicate contact
-email returns `409`.
+email returns `409`. Errors return JSON with `status`, `message`, `path`, and `errors` properties.

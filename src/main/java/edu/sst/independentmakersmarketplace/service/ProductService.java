@@ -1,13 +1,19 @@
 package edu.sst.independentmakersmarketplace.service;
 
 import edu.sst.independentmakersmarketplace.dto.ProductCreateRequest;
+import edu.sst.independentmakersmarketplace.dto.ProductPageResponse;
 import edu.sst.independentmakersmarketplace.dto.ProductPatchRequest;
 import edu.sst.independentmakersmarketplace.dto.ProductReplaceRequest;
 import edu.sst.independentmakersmarketplace.dto.ProductResponse;
 import edu.sst.independentmakersmarketplace.entity.Product;
 import edu.sst.independentmakersmarketplace.entity.SellerProfile;
+import edu.sst.independentmakersmarketplace.exception.InvalidRequestException;
+import edu.sst.independentmakersmarketplace.exception.ProductNotFoundException;
+import edu.sst.independentmakersmarketplace.exception.SellerProfileNotFoundException;
 import edu.sst.independentmakersmarketplace.repository.ProductRepository;
 import edu.sst.independentmakersmarketplace.repository.SellerProfileRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,8 +42,8 @@ public class ProductService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<ProductResponse> findAll() {
-		return productRepository.findAll().stream().map(this::toResponse).toList();
+	public ProductPageResponse findAll(Pageable pageable) {
+		return toPageResponse(productRepository.findAll(pageable));
 	}
 
 	@Transactional(readOnly = true)
@@ -55,48 +61,65 @@ public class ProductService {
 	}
 
 	public ProductResponse patch(Long id, ProductPatchRequest request) {
+		validatePatch(request);
 		Product product = findProduct(id);
-		if (request.productName() != null) {
-			product.setProductName(request.productName().trim());
+		if (request.isProductNameSet()) {
+			product.setProductName(request.getProductName().trim());
 		}
-		if (request.description() != null) {
-			product.setDescription(request.description().trim());
+		if (request.isDescriptionSet()) {
+			product.setDescription(request.getDescription().trim());
 		}
-		if (request.categoryTags() != null) {
-			product.setCategoryTags(normalizeTags(request.categoryTags()));
+		if (request.isCategoryTagsSet()) {
+			product.setCategoryTags(normalizeTags(request.getCategoryTags()));
 		}
-		if (request.sellerProfileId() != null) {
-			product.setOwner(findOwner(request.sellerProfileId()));
+		if (request.isSellerProfileIdSet()) {
+			product.setOwner(findOwner(request.getSellerProfileId()));
 		}
 		return toResponse(productRepository.save(product));
 	}
 
 	@Transactional(readOnly = true)
-	public List<ProductResponse> searchByTag(String tag) {
-		return productRepository.findDistinctByTag(normalizeTag(tag)).stream().map(this::toResponse).toList();
+	public ProductPageResponse searchByTag(String tag, Pageable pageable) {
+		return toPageResponse(productRepository.findDistinctByTag(normalizeTag(tag), pageable));
 	}
 
 	@Transactional(readOnly = true)
-	public List<ProductResponse> findByOwnerId(Long ownerId) {
+	public ProductPageResponse findByOwnerId(Long ownerId, Pageable pageable) {
 		if (!sellerProfileRepository.existsById(ownerId)) {
-			throw new ResourceNotFoundException("Seller profile " + ownerId + " was not found");
+			throw new SellerProfileNotFoundException("Seller profile " + ownerId + " was not found");
 		}
-		return productRepository.findByOwner_Id(ownerId).stream().map(this::toResponse).toList();
+		return toPageResponse(productRepository.findByOwner_Id(ownerId, pageable));
 	}
 
 	private Product findProduct(Long id) {
 		return productRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Product " + id + " was not found"));
+				.orElseThrow(() -> new ProductNotFoundException("Product " + id + " was not found"));
 	}
 
 	private SellerProfile findOwner(Long ownerId) {
 		return sellerProfileRepository.findById(ownerId)
-				.orElseThrow(() -> new ResourceNotFoundException("Seller profile " + ownerId + " was not found"));
+				.orElseThrow(() -> new SellerProfileNotFoundException("Seller profile " + ownerId + " was not found"));
 	}
 
 	private ProductResponse toResponse(Product product) {
 		return new ProductResponse(product.getId(), product.getProductName(), product.getDescription(),
 				Set.copyOf(product.getCategoryTags()), product.getOwner().getId());
+	}
+
+	private ProductPageResponse toPageResponse(Page<Product> page) {
+		List<ProductResponse> content = page.getContent().stream().map(this::toResponse).toList();
+		boolean noMatches = page.getTotalElements() == 0;
+		return new ProductPageResponse(content, page.getNumber(), page.getSize(), page.getTotalElements(),
+				page.getTotalPages(), noMatches || page.isFirst(), noMatches || page.isLast());
+	}
+
+	private void validatePatch(ProductPatchRequest request) {
+		if ((request.isProductNameSet() && request.getProductName() == null)
+				|| (request.isDescriptionSet() && request.getDescription() == null)
+				|| (request.isCategoryTagsSet() && request.getCategoryTags() == null)
+				|| (request.isSellerProfileIdSet() && request.getSellerProfileId() == null)) {
+			throw new InvalidRequestException("PATCH fields must not be null");
+		}
 	}
 
 	private Set<String> normalizeTags(Set<String> tags) {
@@ -111,6 +134,10 @@ public class ProductService {
 		if (tag == null || tag.isBlank()) {
 			throw new InvalidRequestException("Tag must not be blank");
 		}
-		return tag.trim().toLowerCase(Locale.ROOT);
+		String normalized = tag.trim();
+		if (normalized.length() > 40) {
+			throw new InvalidRequestException("Tag must not exceed 40 characters");
+		}
+		return normalized.toLowerCase(Locale.ROOT);
 	}
 }

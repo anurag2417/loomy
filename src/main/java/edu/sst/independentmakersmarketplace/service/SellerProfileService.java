@@ -1,11 +1,18 @@
 package edu.sst.independentmakersmarketplace.service;
 
 import edu.sst.independentmakersmarketplace.dto.SellerProfileCreateRequest;
+import edu.sst.independentmakersmarketplace.dto.SellerProfilePageResponse;
 import edu.sst.independentmakersmarketplace.dto.SellerProfilePatchRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileReplaceRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileResponse;
 import edu.sst.independentmakersmarketplace.entity.SellerProfile;
+import edu.sst.independentmakersmarketplace.exception.DuplicateSellerProfileEmailException;
+import edu.sst.independentmakersmarketplace.exception.InvalidRequestException;
+import edu.sst.independentmakersmarketplace.exception.SellerProfileNotFoundException;
 import edu.sst.independentmakersmarketplace.repository.SellerProfileRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,12 +39,12 @@ public class SellerProfileService {
 				email,
 				request.shopDescription().trim(),
 				normalizeTags(request.makerCategories()));
-		return toResponse(repository.save(profile));
+		return toResponse(saveProfile(profile));
 	}
 
 	@Transactional(readOnly = true)
-	public List<SellerProfileResponse> findAll() {
-		return repository.findAll().stream().map(this::toResponse).toList();
+	public SellerProfilePageResponse findAll(Pageable pageable) {
+		return toPageResponse(repository.findAll(pageable));
 	}
 
 	@Transactional(readOnly = true)
@@ -53,49 +60,89 @@ public class SellerProfileService {
 		profile.setContactEmail(email);
 		profile.setShopDescription(request.shopDescription().trim());
 		profile.setMakerCategories(normalizeTags(request.makerCategories()));
-		return toResponse(repository.save(profile));
+		return toResponse(saveProfile(profile));
 	}
 
 	public SellerProfileResponse patch(Long id, SellerProfilePatchRequest request) {
+		validatePatch(request);
 		SellerProfile profile = findProfile(id);
-		if (request.shopName() != null) {
-			profile.setShopName(request.shopName().trim());
+		if (request.isShopNameSet()) {
+			profile.setShopName(request.getShopName().trim());
 		}
-		if (request.contactEmail() != null) {
-			String email = normalizeEmail(request.contactEmail());
+		if (request.isContactEmailSet()) {
+			String email = normalizeEmail(request.getContactEmail());
 			ensureEmailAvailable(email, id);
 			profile.setContactEmail(email);
 		}
-		if (request.shopDescription() != null) {
-			profile.setShopDescription(request.shopDescription().trim());
+		if (request.isShopDescriptionSet()) {
+			profile.setShopDescription(request.getShopDescription().trim());
 		}
-		if (request.makerCategories() != null) {
-			profile.setMakerCategories(normalizeTags(request.makerCategories()));
+		if (request.isMakerCategoriesSet()) {
+			profile.setMakerCategories(normalizeTags(request.getMakerCategories()));
 		}
-		return toResponse(repository.save(profile));
+		return toResponse(saveProfile(profile));
 	}
 
 	@Transactional(readOnly = true)
-	public List<SellerProfileResponse> searchByTag(String tag) {
-		return repository.findDistinctByTag(normalizeTag(tag)).stream().map(this::toResponse).toList();
+	public SellerProfilePageResponse searchByTag(String tag, Pageable pageable) {
+		return toPageResponse(repository.findDistinctByTag(normalizeTag(tag), pageable));
 	}
 
 	private SellerProfile findProfile(Long id) {
 		return repository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Seller profile " + id + " was not found"));
+				.orElseThrow(() -> new SellerProfileNotFoundException("Seller profile " + id + " was not found"));
 	}
 
 	private void ensureEmailAvailable(String email, Long currentId) {
 		repository.findByEmailIgnoreCase(email).ifPresent(existing -> {
 			if (!existing.getId().equals(currentId)) {
-				throw new ContactEmailConflictException("Contact email is already in use");
+				throw new DuplicateSellerProfileEmailException("Contact email is already in use");
 			}
 		});
+	}
+
+	private SellerProfile saveProfile(SellerProfile profile) {
+		try {
+			return repository.saveAndFlush(profile);
+		} catch (DataIntegrityViolationException exception) {
+			if (isEmailConstraintViolation(exception)) {
+				throw new DuplicateSellerProfileEmailException("Contact email is already in use");
+			}
+			throw exception;
+		}
+	}
+
+	private boolean isEmailConstraintViolation(Throwable exception) {
+		Throwable cause = exception;
+		while (cause != null) {
+			String message = cause.getMessage();
+			if (message != null && message.toLowerCase(Locale.ROOT).contains("uk_seller_profiles_contact_email")) {
+				return true;
+			}
+			cause = cause.getCause();
+		}
+		return false;
 	}
 
 	private SellerProfileResponse toResponse(SellerProfile profile) {
 		return new SellerProfileResponse(profile.getId(), profile.getShopName(), profile.getContactEmail(),
 				profile.getShopDescription(), Set.copyOf(profile.getMakerCategories()));
+	}
+
+	private SellerProfilePageResponse toPageResponse(Page<SellerProfile> page) {
+		List<SellerProfileResponse> content = page.getContent().stream().map(this::toResponse).toList();
+		boolean noMatches = page.getTotalElements() == 0;
+		return new SellerProfilePageResponse(content, page.getNumber(), page.getSize(), page.getTotalElements(),
+				page.getTotalPages(), noMatches || page.isFirst(), noMatches || page.isLast());
+	}
+
+	private void validatePatch(SellerProfilePatchRequest request) {
+		if ((request.isShopNameSet() && request.getShopName() == null)
+				|| (request.isContactEmailSet() && request.getContactEmail() == null)
+				|| (request.isShopDescriptionSet() && request.getShopDescription() == null)
+				|| (request.isMakerCategoriesSet() && request.getMakerCategories() == null)) {
+			throw new InvalidRequestException("PATCH fields must not be null");
+		}
 	}
 
 	private String normalizeEmail(String email) {
@@ -114,6 +161,10 @@ public class SellerProfileService {
 		if (tag == null || tag.isBlank()) {
 			throw new InvalidRequestException("Tag must not be blank");
 		}
-		return tag.trim().toLowerCase(Locale.ROOT);
+		String normalized = tag.trim();
+		if (normalized.length() > 40) {
+			throw new InvalidRequestException("Tag must not exceed 40 characters");
+		}
+		return normalized.toLowerCase(Locale.ROOT);
 	}
 }

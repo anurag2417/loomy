@@ -8,23 +8,46 @@ export type ProductResponse = {
   sellerProfileId: number
 }
 
+type ProductPageResponse = {
+  content: ProductResponse[]
+  page: number
+  last: boolean
+}
+
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 export async function loadProducts(user: User): Promise<ProductResponse[]> {
   const token = await user.getIdToken()
-  const response = await fetch(`${apiBaseUrl}/api/listings`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
-  })
+  const products: ProductResponse[] = []
+  let page = 0
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error('Your sign-in could not be verified by the marketplace API.')
+  while (true) {
+    const response = await fetch(`${apiBaseUrl}/api/listings?page=${page}&size=100`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Your sign-in could not be verified by the marketplace API.')
+      }
+      throw new Error(`Could not load listings (${response.status}).`)
     }
-    throw new Error(`Could not load listings (${response.status}).`)
-  }
 
-  return response.json() as Promise<ProductResponse[]>
+    const result = await response.json() as ProductPageResponse
+    if (!Array.isArray(result.content) || result.page !== page || typeof result.last !== 'boolean') {
+      throw new Error('The marketplace API returned an invalid listings page.')
+    }
+    products.push(...result.content)
+
+    if (result.last) {
+      return products
+    }
+    if (result.content.length === 0) {
+      throw new Error('The marketplace API returned an empty page before the last page.')
+    }
+    page += 1
+  }
 }

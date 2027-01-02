@@ -24,18 +24,18 @@ public class SellerProfile {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "shop_name", nullable = false)
+	@Column(name = "shop_name", nullable = false, length = 100)
 	private String shopName;
 
-	@Column(name = "contact_email", nullable = false, length = 320)
+	@Column(name = "contact_email", nullable = false, length = 254)
 	private String contactEmail;
 
-	@Column(name = "shop_description", nullable = false, length = 2000)
+	@Column(name = "shop_description", nullable = false, length = 1000)
 	private String shopDescription;
 
 	@ElementCollection
 	@CollectionTable(name = "seller_profile_tags", joinColumns = @JoinColumn(name = "seller_profile_id"))
-	@Column(name = "tag", nullable = false, length = 100)
+	@Column(name = "tag", nullable = false, length = 40)
 	private Set<String> makerCategories = new LinkedHashSet<>();
 
 	protected SellerProfile() {

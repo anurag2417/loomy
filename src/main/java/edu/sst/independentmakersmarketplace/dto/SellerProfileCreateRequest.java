@@ -2,14 +2,21 @@ package edu.sst.independentmakersmarketplace.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.util.Set;
 
 public record SellerProfileCreateRequest(
-		@NotBlank @Size(max = 255) String shopName,
-		@NotBlank @Email @Size(max = 320) String contactEmail,
-		@NotBlank @Size(max = 2000) String shopDescription,
-		@NotEmpty Set<@NotBlank @Size(max = 100) String> makerCategories) {
+		@NotBlank @Size(min = 2, max = 100) String shopName,
+		@NotBlank @Email @Size(max = 254) String contactEmail,
+		@NotBlank @Size(min = 5, max = 1000) String shopDescription,
+		@NotNull @Size(max = 10) Set<@NotBlank @Size(min = 1, max = 40) String> makerCategories) {
+
+	public SellerProfileCreateRequest {
+		shopName = RequestFieldNormalizer.trim(shopName);
+		contactEmail = RequestFieldNormalizer.trim(contactEmail);
+		shopDescription = RequestFieldNormalizer.trim(shopDescription);
+		makerCategories = RequestFieldNormalizer.trimTags(makerCategories);
+	}
 }
