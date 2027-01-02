@@ -4,12 +4,12 @@ Set up the project with the [setup guide](docs/SETUP.md) first.
 
 ## Workflow
 
-Changes have moved through the repository in this order: feature branch → `stage` → `main`.
+`main` is the only long-lived branch. Make each change on a short-lived branch, then merge it into `main`.
 
 1. Create a branch with a descriptive name, such as `feat/product-images` or `fix/health-endpoint`.
 2. Make one focused change and add or update tests.
 3. Run the checks below.
-4. Open a pull request into `stage`. Explain what changed, why, and how you tested it.
+4. Open a pull request into `main`. Explain what changed, why, and how you tested it.
 
 Start commit messages with a type: `feat:`, `fix:`, `docs:`, `test:`, `refactor:` or `chore:`. For example: `fix: return 404 for unknown paths`.
 
