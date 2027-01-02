@@ -101,9 +101,9 @@ public class GlobalExceptionHandler {
 		return response(HttpStatus.UNSUPPORTED_MEDIA_TYPE, exception.getMessage(), request, Map.of());
 	}
 
-	@ExceptionHandler(org.springframework.web.ErrorResponse.class)
+	@ExceptionHandler(org.springframework.web.ErrorResponseException.class)
 	public ResponseEntity<ErrorResponse> handleFrameworkError(
-			org.springframework.web.ErrorResponse exception, HttpServletRequest request) {
+			org.springframework.web.ErrorResponseException exception, HttpServletRequest request) {
 		String message = exception.getBody().getDetail();
 		if (message == null || message.isBlank()) {
 			message = exception.getMessage();
