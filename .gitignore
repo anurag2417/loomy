@@ -1,5 +1,6 @@
 .env
 frontend/.env.local
+config/application-local.properties
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

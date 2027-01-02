@@ -35,6 +35,20 @@ $env:MARKETPLACE_WEB_ORIGIN = "http://localhost:5173"
 .\mvnw.cmd spring-boot:run
 ```
 
+For local Supabase development, copy `config/application-local.properties.example` to
+`config/application-local.properties`, then replace the host, project reference, and password with the
+**Session pooler** values from Supabase Project Settings → Database → Connection string. The local file is
+git-ignored. Start the backend from the repository root with the `local` profile:
+
+```powershell
+Copy-Item config/application-local.properties.example config/application-local.properties
+# Edit config/application-local.properties with your Supabase values
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+This local profile disables Firebase authentication; use a Firebase-configured profile for authenticated
+development. Never commit `config/application-local.properties`.
+
 In a second terminal:
 
 ```powershell

@@ -1,0 +1,4 @@
+spring.datasource.url=jdbc:postgresql://<session-pooler-host>:5432/postgres?sslmode=require
+spring.datasource.username=postgres.<project-ref>
+spring.datasource.password=replace-with-your-supabase-database-password
+marketplace.auth.enabled=false
