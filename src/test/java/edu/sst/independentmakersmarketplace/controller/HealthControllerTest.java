@@ -1,4 +1,4 @@
-package io.github.anurag2417.loomy.controller;
+package edu.sst.independentmakersmarketplace.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;

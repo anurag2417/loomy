@@ -1,4 +1,4 @@
-package io.github.anurag2417.loomy.controller;
+package edu.sst.independentmakersmarketplace.controller;
 
 import java.time.Instant;
 

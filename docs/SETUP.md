@@ -126,7 +126,17 @@ The repository has no deployment configuration yet. Wherever you host it:
 - Keep `MARKETPLACE_AUTH_ENABLED=true`.
 - Set `MARKETPLACE_WEB_ORIGIN` to the storefront's exact address, without a trailing slash.
 - Set the `VITE_*` values **before** building the frontend, because they are fixed at build time.
-- Read the [known limitations](ARCHITECTURE.md#known-limitations), especially the one about ownership checks.
+- Read the [known limitations](ARCHITECTURE.md#known-limitations), and [assign owners](#assign-an-owner-to-an-existing-profile) to profiles created without authentication.
+
+## Assign an owner to an existing profile
+
+Profiles created before ownership was added, or while authentication was off, have no owner. With authentication on, nobody can change them or their listings. To assign an owner, copy the user's UID from the Firebase console and run this on your database:
+
+```sql
+UPDATE seller_profiles
+SET owner_uid = '<firebase-uid>'
+WHERE id = <profile-id> AND owner_uid IS NULL;
+```
 
 ## Troubleshooting
 
@@ -137,6 +147,7 @@ The repository has no deployment configuration yet. Wherever you host it:
 | Startup fails to connect to the database | Check the host, username and password, and that the URL starts with `jdbc:postgresql://`. |
 | Values in `.env` have no effect | Spring Boot does not read `.env`. Set real environment variables. |
 | API returns `401` with an empty body | The token is missing, invalid or expired. With the demo login, run the backend with the local profile. |
+| API returns `403` | The signed-in user does not own the seller profile. If it has no owner, [assign one](#assign-an-owner-to-an-existing-profile). |
 | Browser reports a CORS error | `MARKETPLACE_WEB_ORIGIN` must match the storefront's address exactly, including the port. |
 | Sign-in asks for Firebase settings | One or more `VITE_FIREBASE_*` values are missing. Fill them in and restart Vite. |
 | Only sample products appear | You are signed out, or the database has no listings yet. |

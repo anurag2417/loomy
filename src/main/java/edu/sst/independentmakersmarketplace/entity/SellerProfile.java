@@ -38,18 +38,28 @@ public class SellerProfile {
 	@Column(name = "tag", nullable = false, length = 40)
 	private Set<String> makerCategories = new LinkedHashSet<>();
 
+	/** Firebase UID of the user who created the profile; null if it was created without authentication. */
+	@Column(name = "owner_uid", length = 128, updatable = false)
+	private String ownerUid;
+
 	protected SellerProfile() {
 	}
 
-	public SellerProfile(String shopName, String contactEmail, String shopDescription, Set<String> makerCategories) {
+	public SellerProfile(String shopName, String contactEmail, String shopDescription, Set<String> makerCategories,
+			String ownerUid) {
 		this.shopName = shopName;
 		this.contactEmail = contactEmail;
 		this.shopDescription = shopDescription;
 		this.makerCategories = new LinkedHashSet<>(makerCategories);
+		this.ownerUid = ownerUid;
 	}
 
 	public Long getId() {
 		return id;
+	}
+
+	public String getOwnerUid() {
+		return ownerUid;
 	}
 
 	public String getShopName() {

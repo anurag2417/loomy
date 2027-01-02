@@ -19,7 +19,8 @@ The storefront and the API are separate applications. Firebase handles accounts 
 1. The user signs in or creates an account in the storefront through Firebase.
 2. The storefront sends the Firebase ID token with its API requests.
 3. `FirebaseAuthenticationFilter` verifies the token before the request reaches a controller.
-4. The API keeps no session, so each request is verified separately.
+4. For changes, `OwnershipService` compares the user's Firebase UID with the seller profile's `owner_uid` and returns `403` if they differ.
+5. The API keeps no session, so each request is verified separately.
 
 `MarketplaceSecurityConfiguration` defines two sets of rules and picks one using `marketplace.auth.enabled`: Firebase authentication, or open access for local development.
 
@@ -54,6 +55,7 @@ erDiagram
         varchar shop_name
         varchar contact_email UK
         varchar shop_description
+        varchar owner_uid
     }
     products {
         bigint id PK
@@ -71,7 +73,7 @@ erDiagram
     }
 ```
 
-Every listing belongs to exactly one seller profile. Hibernate creates and updates the tables at startup (`ddl-auto=update`).
+Every listing belongs to exactly one seller profile. `owner_uid` holds the Firebase UID of the user who created the profile, and is empty for profiles created without authentication. A user can own several profiles. Hibernate creates and updates the tables at startup (`ddl-auto=update`).
 
 ## Frontend
 
@@ -91,15 +93,9 @@ After sign-in, the storefront loads every page of listings. If there are none, o
 
 ### Fix before launch
 
-- **No ownership checks.** Firebase users are not linked to seller profiles, so any signed-in user can edit any profile or listing. The storefront also lets anyone create an account.
-- **Contact emails are exposed.** Every signed-in user can read every seller's email through the API.
+- **Contact emails are exposed.** Every signed-in user can read every seller's email through the API, and anyone can create an account.
 - **No database migrations.** `ddl-auto=update` does not handle renames or removals safely. Use a tool such as Flyway or Liquibase before storing real data.
 - **API documentation is public.** Consider disabling Swagger UI and the OpenAPI document in production.
-
-### Known issues
-
-- **`/api/health` does not work.** `HealthController` is in `io.github.anurag2417.loomy`, which the application does not scan. The path returns `401` with authentication on and `500` with it off. Use `/actuator/health`. Its unit test passes because it tests the controller on its own.
-- **Unknown paths return `500` instead of `404`.** The catch-all exception handler also catches Spring's "not found" error.
 
 ### Not built yet
 

@@ -9,17 +9,25 @@ With the API running, you can also use:
 
 ## Authentication
 
-By default, every `/api/**` request needs a Firebase ID token:
+By default, every `/api/**` request except `/api/health` needs a Firebase ID token:
 
 ```http
 Authorization: Bearer <Firebase ID token>
 ```
 
-A missing, invalid or expired token returns `401` with an empty body. `/actuator/health`, Swagger UI and the OpenAPI document are public.
+A missing, invalid or expired token returns `401` with an empty body. `/api/health`, `/actuator/health`, Swagger UI and the OpenAPI document are public.
 
 When the backend runs with `MARKETPLACE_AUTH_ENABLED=false`, no token is needed.
 
-> **Any signed-in user can change any profile or listing.** The API checks that a user is signed in, not that they own the record.
+### Ownership
+
+A seller profile belongs to the user who creates it. Any signed-in user can read profiles and listings, but only the owner can:
+
+- change the profile
+- add listings to it, or change its listings
+- move a listing to another profile, which they must also own
+
+Other users get `403`. Profiles with no owner, such as those created while authentication was off, [cannot be changed until you assign one](SETUP.md#assign-an-owner-to-an-existing-profile). Ownership is not checked while authentication is off.
 
 ## Endpoints
 
@@ -45,6 +53,14 @@ When the backend runs with `MARKETPLACE_AUTH_ENABLED=false`, no token is needed.
 | `PATCH` | `/api/listings/{id}` | Update some fields | `200` |
 | `GET` | `/api/listings/search?tag={tag}` | Find listings by tag | `200` |
 | `GET` | `/api/listings/by-owner/{ownerId}` | List one seller's listings | `200` |
+
+### Health
+
+| Method | Path | Description | Success |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Confirm that the API is responding; returns `status` and `timestamp` | `200` |
+
+`/actuator/health` also checks dependencies such as the database.
 
 There are no `DELETE` endpoints. Creating a record also returns its path in the `Location` header.
 
@@ -130,11 +146,12 @@ Except for `401`, errors have this format. `errors` lists problems by field and 
 | --- | --- |
 | `400` | Invalid field, parameter or JSON |
 | `401` | Missing or invalid token (empty body) |
-| `404` | The profile, listing or seller does not exist |
+| `403` | You do not own the seller profile |
+| `404` | The profile, listing, seller or path does not exist |
 | `405` | The path does not support this method |
 | `409` | Another profile already uses this contact email |
 | `415` | The request body is not sent as `application/json` |
-| `500` | Unexpected server error; unknown paths currently return this too |
+| `500` | Unexpected server error |
 
 ## Walkthrough
 

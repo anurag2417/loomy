@@ -26,9 +26,11 @@ import java.util.Set;
 public class SellerProfileService {
 
 	private final SellerProfileRepository repository;
+	private final OwnershipService ownershipService;
 
-	public SellerProfileService(SellerProfileRepository repository) {
+	public SellerProfileService(SellerProfileRepository repository, OwnershipService ownershipService) {
 		this.repository = repository;
+		this.ownershipService = ownershipService;
 	}
 
 	public SellerProfileResponse create(SellerProfileCreateRequest request) {
@@ -38,7 +40,8 @@ public class SellerProfileService {
 				request.shopName().trim(),
 				email,
 				request.shopDescription().trim(),
-				normalizeTags(request.makerCategories()));
+				normalizeTags(request.makerCategories()),
+				ownershipService.currentUserUid());
 		return toResponse(saveProfile(profile));
 	}
 
@@ -54,6 +57,7 @@ public class SellerProfileService {
 
 	public SellerProfileResponse replace(Long id, SellerProfileReplaceRequest request) {
 		SellerProfile profile = findProfile(id);
+		ownershipService.requireOwner(profile);
 		String email = normalizeEmail(request.contactEmail());
 		ensureEmailAvailable(email, id);
 		profile.setShopName(request.shopName().trim());
@@ -66,6 +70,7 @@ public class SellerProfileService {
 	public SellerProfileResponse patch(Long id, SellerProfilePatchRequest request) {
 		validatePatch(request);
 		SellerProfile profile = findProfile(id);
+		ownershipService.requireOwner(profile);
 		if (request.isShopNameSet()) {
 			profile.setShopName(request.getShopName().trim());
 		}

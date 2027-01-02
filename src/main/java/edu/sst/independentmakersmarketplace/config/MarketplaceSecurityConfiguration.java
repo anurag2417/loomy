@@ -45,7 +45,8 @@ public class MarketplaceSecurityConfiguration {
 				.csrf(AbstractHttpConfigurer::disable)
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(authorize -> authorize
-						.requestMatchers("/actuator/health", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
+						.requestMatchers("/api/health", "/actuator/health", "/swagger-ui/**", "/swagger-ui.html",
+								"/v3/api-docs/**")
 						.permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(exceptions -> exceptions

@@ -18,6 +18,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -37,6 +39,17 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ErrorResponse> handleProductNotFound(
 			ProductNotFoundException exception, HttpServletRequest request) {
 		return response(HttpStatus.NOT_FOUND, exception.getMessage(), request, Map.of());
+	}
+
+	@ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+	public ResponseEntity<ErrorResponse> handlePathNotFound(Exception exception, HttpServletRequest request) {
+		return response(HttpStatus.NOT_FOUND, "Path not found", request, Map.of());
+	}
+
+	@ExceptionHandler(AccessForbiddenException.class)
+	public ResponseEntity<ErrorResponse> handleAccessForbidden(
+			AccessForbiddenException exception, HttpServletRequest request) {
+		return response(HttpStatus.FORBIDDEN, exception.getMessage(), request, Map.of());
 	}
 
 	@ExceptionHandler(DuplicateSellerProfileEmailException.class)

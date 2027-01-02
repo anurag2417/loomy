@@ -34,6 +34,7 @@ Backend tests use an in-memory H2 database and a mocked Firebase, so they need n
 | --- | --- |
 | `IndependentMakersMarketplaceApplicationTests` | Profile and listing operations, validation, search, pagination |
 | `FirebaseAuthenticationTests` | Requests with and without a valid token |
+| `OwnershipTests` | Who can change profiles and listings, public health check, unknown paths |
 | `HealthControllerTest` | The health controller on its own |
 
 To run one class:

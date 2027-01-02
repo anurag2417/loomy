@@ -28,14 +28,17 @@ public class ProductService {
 
 	private final ProductRepository productRepository;
 	private final SellerProfileRepository sellerProfileRepository;
+	private final OwnershipService ownershipService;
 
-	public ProductService(ProductRepository productRepository, SellerProfileRepository sellerProfileRepository) {
+	public ProductService(ProductRepository productRepository, SellerProfileRepository sellerProfileRepository,
+			OwnershipService ownershipService) {
 		this.productRepository = productRepository;
 		this.sellerProfileRepository = sellerProfileRepository;
+		this.ownershipService = ownershipService;
 	}
 
 	public ProductResponse create(ProductCreateRequest request) {
-		SellerProfile owner = findOwner(request.sellerProfileId());
+		SellerProfile owner = findOwnedProfile(request.sellerProfileId());
 		Product product = new Product(request.productName().trim(), request.description().trim(),
 				normalizeTags(request.categoryTags()), owner);
 		return toResponse(productRepository.save(product));
@@ -53,16 +56,19 @@ public class ProductService {
 
 	public ProductResponse replace(Long id, ProductReplaceRequest request) {
 		Product product = findProduct(id);
+		ownershipService.requireOwner(product.getOwner());
+		SellerProfile owner = findOwnedProfile(request.sellerProfileId());
 		product.setProductName(request.productName().trim());
 		product.setDescription(request.description().trim());
 		product.setCategoryTags(normalizeTags(request.categoryTags()));
-		product.setOwner(findOwner(request.sellerProfileId()));
+		product.setOwner(owner);
 		return toResponse(productRepository.save(product));
 	}
 
 	public ProductResponse patch(Long id, ProductPatchRequest request) {
 		validatePatch(request);
 		Product product = findProduct(id);
+		ownershipService.requireOwner(product.getOwner());
 		if (request.isProductNameSet()) {
 			product.setProductName(request.getProductName().trim());
 		}
@@ -73,7 +79,7 @@ public class ProductService {
 			product.setCategoryTags(normalizeTags(request.getCategoryTags()));
 		}
 		if (request.isSellerProfileIdSet()) {
-			product.setOwner(findOwner(request.getSellerProfileId()));
+			product.setOwner(findOwnedProfile(request.getSellerProfileId()));
 		}
 		return toResponse(productRepository.save(product));
 	}
@@ -96,9 +102,11 @@ public class ProductService {
 				.orElseThrow(() -> new ProductNotFoundException("Product " + id + " was not found"));
 	}
 
-	private SellerProfile findOwner(Long ownerId) {
-		return sellerProfileRepository.findById(ownerId)
-				.orElseThrow(() -> new SellerProfileNotFoundException("Seller profile " + ownerId + " was not found"));
+	private SellerProfile findOwnedProfile(Long profileId) {
+		SellerProfile profile = sellerProfileRepository.findById(profileId)
+				.orElseThrow(() -> new SellerProfileNotFoundException("Seller profile " + profileId + " was not found"));
+		ownershipService.requireOwner(profile);
+		return profile;
 	}
 
 	private ProductResponse toResponse(Product product) {
