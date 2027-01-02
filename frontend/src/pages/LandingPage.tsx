@@ -26,6 +26,7 @@ import { firebaseAuth, isFirebaseConfigured } from '../lib/firebase'
 import { loadProducts, type ProductResponse } from '../lib/marketplaceApi'
 
 type AuthMode = 'signin' | 'signup'
+type LocalUser = { email: string; isLocal: true }
 type ProductCardData = {
   id: string
   name: string
@@ -33,6 +34,14 @@ type ProductCardData = {
   category: string
   image: string
   description: string
+}
+
+const localAuthEnabled = import.meta.env.DEV && import.meta.env.VITE_LOCAL_AUTH_ENABLED === 'true'
+const localTestEmail = 'maker@loomy.local'
+const localTestPassword = 'loomy-local-2027'
+
+function isLocalUser(user: User | LocalUser): user is LocalUser {
+  return 'isLocal' in user
 }
 
 const inspirationProducts: ProductCardData[] = [
@@ -99,12 +108,17 @@ function reveal(reducedMotion: boolean) {
 
 export default function LandingPage() {
   const reducedMotion = useReducedMotion() ?? false
-  const [user, setUser] = useState<User | null>(null)
-  const [authReady, setAuthReady] = useState(false)
+  const [user, setUser] = useState<User | LocalUser | null>(() => {
+    if (localAuthEnabled && sessionStorage.getItem('loomy-local-user') === 'true') {
+      return { email: localTestEmail, isLocal: true }
+    }
+    return null
+  })
+  const [authReady, setAuthReady] = useState(localAuthEnabled || !firebaseAuth)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<AuthMode>('signin')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [email, setEmail] = useState(localAuthEnabled ? localTestEmail : '')
+  const [password, setPassword] = useState(localAuthEnabled ? localTestPassword : '')
   const [authError, setAuthError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [products, setProducts] = useState<ProductResponse[]>([])
@@ -113,10 +127,7 @@ export default function LandingPage() {
   const [activeCategory, setActiveCategory] = useState('All finds')
 
   useEffect(() => {
-    if (!firebaseAuth) {
-      setAuthReady(true)
-      return
-    }
+    if (localAuthEnabled || !firebaseAuth) return
 
     return onAuthStateChanged(
       firebaseAuth,
@@ -140,7 +151,7 @@ export default function LandingPage() {
 
     let isCurrent = true
     setIsLoadingCatalog(true)
-    void loadProducts(user)
+    void loadProducts(isLocalUser(user) ? null : user)
       .then((loadedProducts) => {
         if (isCurrent) {
           setProducts(loadedProducts)
@@ -171,7 +182,7 @@ export default function LandingPage() {
   }, [activeCategory, products])
 
   const openAuth = (mode: AuthMode) => {
-    setAuthMode(mode)
+    setAuthMode(localAuthEnabled ? 'signin' : mode)
     setAuthError('')
     setAuthOpen(true)
   }
@@ -179,6 +190,17 @@ export default function LandingPage() {
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setAuthError('')
+    if (localAuthEnabled) {
+      if (email.trim().toLowerCase() !== localTestEmail || password !== localTestPassword) {
+        setAuthError('Use the temporary local account shown below.')
+        return
+      }
+      sessionStorage.setItem('loomy-local-user', 'true')
+      setUser({ email: localTestEmail, isLocal: true })
+      setPassword('')
+      setAuthOpen(false)
+      return
+    }
     if (!firebaseAuth || !isFirebaseConfigured) {
       setAuthError('Add your Firebase web app settings to frontend/.env.local to enable sign-in.')
       return
@@ -201,6 +223,11 @@ export default function LandingPage() {
   }
 
   const handleSignOut = async () => {
+    if (user && isLocalUser(user)) {
+      sessionStorage.removeItem('loomy-local-user')
+      setUser(null)
+      return
+    }
     if (!firebaseAuth) return
     await signOut(firebaseAuth)
   }
@@ -512,14 +539,21 @@ export default function LandingPage() {
                 type="submit"
                 isLoading={isSubmitting}
               />
-              <Button
-                label={authMode === 'signin' ? 'New to Loomy? Create an account' : 'Already have an account? Sign in'}
-                variant="ghost"
-                onClick={() => {
-                  setAuthMode(authMode === 'signin' ? 'signup' : 'signin')
-                  setAuthError('')
-                }}
-              />
+              {!localAuthEnabled && (
+                <Button
+                  label={authMode === 'signin' ? 'New to Loomy? Create an account' : 'Already have an account? Sign in'}
+                  variant="ghost"
+                  onClick={() => {
+                    setAuthMode(authMode === 'signin' ? 'signup' : 'signin')
+                    setAuthError('')
+                  }}
+                />
+              )}
+              {localAuthEnabled && (
+                <Text type="supporting" color="secondary" justify="center">
+                  Local test account: {localTestEmail} / {localTestPassword}
+                </Text>
+              )}
               <Text type="supporting" color="secondary" justify="center">
                 Google sign-in is planned for a later step.
               </Text>

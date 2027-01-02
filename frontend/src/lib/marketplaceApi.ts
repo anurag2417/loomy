@@ -16,15 +16,15 @@ type ProductPageResponse = {
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
-export async function loadProducts(user: User): Promise<ProductResponse[]> {
-  const token = await user.getIdToken()
+export async function loadProducts(user: User | null): Promise<ProductResponse[]> {
+  const token = user ? await user.getIdToken() : null
   const products: ProductResponse[] = []
   let page = 0
 
   while (true) {
     const response = await fetch(`${apiBaseUrl}/api/listings?page=${page}&size=100`, {
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         Accept: 'application/json',
       },
     })

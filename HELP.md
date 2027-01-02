@@ -46,8 +46,11 @@ Copy-Item config/application-local.properties.example config/application-local.p
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
-This local profile disables Firebase authentication; use a Firebase-configured profile for authenticated
-development. Never commit `config/application-local.properties`.
+This local profile disables Firebase authentication. To use the frontend without configuring Firebase, set
+`VITE_LOCAL_AUTH_ENABLED=true` in `frontend/.env.local` and restart Vite. In development only, the temporary
+login is `maker@loomy.local` / `loomy-local-2027`. This is a local demo account, not real authentication; use
+Firebase for authenticated development and never enable this option in production. Never commit
+`config/application-local.properties`.
 
 In a second terminal:
 
